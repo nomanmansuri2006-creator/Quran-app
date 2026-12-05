@@ -27,13 +27,31 @@ const SURAH_ARABIC_NAMES = [
   "المسد", "الإخلاص", "الفلق", "الناس"
 ];
 
+const memoryStorage = {};
+function storageGet(key, fallback = null) {
+  try {
+    const value = localStorage.getItem(key);
+    return value !== null ? value : fallback;
+  } catch {
+    return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : fallback;
+  }
+}
+function storageSet(key, value) {
+  memoryStorage[key] = value;
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage errors in sandboxed iframes
+  }
+}
+
 const app = {
   data: null,
   surahs: [],
   currentSurah: 1,
   currentAyah: 1,
   pageSize: 24,
-  bookmarks: JSON.parse(localStorage.getItem("noor-bookmarks") || "[]"),
+  bookmarks: JSON.parse(storageGet("noor-bookmarks", "[]")),
   searchTimer: null,
   toastTimer: null
 };
@@ -63,7 +81,7 @@ function showToast(message) {
 }
 
 function persistReadingPosition() {
-  localStorage.setItem("noor-last-read", JSON.stringify({ surah: app.currentSurah, ayah: app.currentAyah }));
+  storageSet("noor-last-read", JSON.stringify({ surah: app.currentSurah, ayah: app.currentAyah }));
 }
 
 function makeSurahList(query = "") {
@@ -238,7 +256,7 @@ function toggleBookmark(key) {
     app.bookmarks.unshift(key);
     showToast("Verse saved for later");
   }
-  localStorage.setItem("noor-bookmarks", JSON.stringify(app.bookmarks));
+  storageSet("noor-bookmarks", JSON.stringify(app.bookmarks));
   renderSurah();
 }
 
@@ -318,7 +336,7 @@ function setupEvents() {
   $("#font-increase").addEventListener("click", () => adjustFont(2));
   $("#theme-toggle").addEventListener("click", () => {
     const dark = document.documentElement.classList.toggle("dark-theme");
-    localStorage.setItem("noor-theme", dark ? "dark" : "light");
+    storageSet("noor-theme", dark ? "dark" : "light");
     $("#theme-toggle").setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
   });
   $("#mobile-menu").addEventListener("click", () => {
@@ -359,12 +377,12 @@ function startApp(data) {
     arabicName: SURAH_ARABIC_NAMES[index],
     verses: verses.sort((left, right) => left.ayah - right.ayah)
   }));
-  const lastRead = JSON.parse(localStorage.getItem("noor-last-read") || '{"surah":1,"ayah":1}');
+  const lastRead = JSON.parse(storageGet("noor-last-read", '{"surah":1,"ayah":1}'));
   if (app.surahs[lastRead.surah - 1] && app.surahs[lastRead.surah - 1].verses[lastRead.ayah - 1]) {
     app.currentSurah = lastRead.surah;
     app.currentAyah = lastRead.ayah;
   }
-  if (localStorage.getItem("noor-theme") === "dark") {
+  if (storageGet("noor-theme") === "dark") {
     document.documentElement.classList.add("dark-theme");
     $("#theme-toggle").setAttribute("aria-label", "Switch to light theme");
   }
@@ -373,13 +391,17 @@ function startApp(data) {
   renderSurah();
 }
 
-fetch("./indopak-nastaleeq.json")
-  .then((response) => {
-    if (!response.ok) throw new Error(`Quran text request failed (${response.status}).`);
-    return response.json();
-  })
-  .then(startApp)
-  .catch((error) => {
-    $("#load-error-message").textContent = `${error.message} Make sure the file is beside index.html and open this app through a local web server.`;
-    $("#load-error").hidden = false;
-  });
+if (window.__NOOR_QURAN_DATA__) {
+  startApp(window.__NOOR_QURAN_DATA__);
+} else {
+  fetch("./indopak-nastaleeq.json")
+    .then((response) => {
+      if (!response.ok) throw new Error(`Quran text request failed (${response.status}).`);
+      return response.json();
+    })
+    .then(startApp)
+    .catch((error) => {
+      $("#load-error-message").textContent = `${error.message} Make sure the file is beside index.html and open this app through a local web server.`;
+      $("#load-error").hidden = false;
+    });
+}
