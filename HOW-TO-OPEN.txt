@@ -1,0 +1,20 @@
+NOOR QURAN READER
+
+The app, Arabic Quran text, and AlQuran IndoPak font are included in this folder.
+
+WINDOWS
+1. Extract the ZIP file.
+2. Double-click preview-on-phone.bat.
+3. Keep the command window open while using the app.
+4. On this computer, open http://localhost:8765.
+5. To use a phone, connect it to the same Wi-Fi and open the IPv4 address
+   printed in the command window, followed by :8765.
+
+If Windows Firewall asks, allow Python on private networks.
+
+OTHER COMPUTERS
+Open a terminal in this folder and run:
+python -m http.server 8765 --bind 0.0.0.0
+
+This package is for local use. To share a public link over the internet, the
+app must be uploaded to a static web host that provides HTTPS.

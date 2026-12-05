@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f6f1">
+    <meta name="description" content="A calm, simple Quran reading experience using the included IndoPak Nastaleeq Arabic text.">
+    <title>Noor — Quran reader</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar" aria-label="Quran navigation">
+        <a class="brand" href="#" aria-label="Noor home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none"><path d="M20 3.5 24.3 14l10.2 4.5-10.2 4.3L20 33.5l-4.3-10.7L5.5 18.5 15.7 14 20 3.5Z" fill="currentColor"/><path d="m31 25 2.2 5.2 5.3 2.3-5.3 2.2L31 40l-2.2-5.3-5.3-2.2 5.3-2.3L31 25Z" fill="currentColor" transform="translate(-2 -4) scale(.8)"/></svg>
+          </span>
+          <span class="brand-copy"><strong>Noor</strong><small>QURAN READER</small></span>
+        </a>
+
+        <div class="sidebar-label">YOUR READING</div>
+        <button class="continue-card" id="continue-reading" type="button">
+          <span class="continue-icon" aria-hidden="true">↗</span>
+          <span class="continue-copy"><strong>Continue reading</strong><small id="continue-label">Al-Fatihah · 1:1</small></span>
+          <span class="continue-arrow" aria-hidden="true">›</span>
+        </button>
+
+        <div class="surah-heading">
+          <span class="sidebar-label">SURAHS</span>
+          <span class="surah-count" id="surah-count">114</span>
+        </div>
+        <label class="surah-filter">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>
+          <input id="surah-filter" type="search" placeholder="Find a surah" autocomplete="off" aria-label="Find a surah">
+          <kbd>/</kbd>
+        </label>
+        <nav class="surah-list" id="surah-list" aria-label="Surah list"></nav>
+        <div class="sidebar-footer">
+          <span class="status-dot"></span>
+          <span>Arabic text available offline</span>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <div class="topbar-leading">
+            <button class="icon-button mobile-menu" id="mobile-menu" type="button" aria-label="Open surah menu" aria-expanded="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <div class="breadcrumb"><span>Quran</span><span class="breadcrumb-divider">/</span><strong id="breadcrumb-surah">Al-Fatihah</strong></div>
+          </div>
+          <div class="topbar-actions">
+            <div class="global-search-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>
+              <input id="global-search" type="search" placeholder="Search Quran..." autocomplete="off" aria-label="Search surahs or Arabic verses">
+              <kbd>⌘ K</kbd>
+              <div class="search-results" id="search-results" role="listbox" aria-label="Search results" hidden></div>
+            </div>
+            <span class="topbar-divider"></span>
+            <button class="icon-button" id="font-decrease" type="button" aria-label="Decrease Arabic text size" title="Smaller text">A<sup>−</sup></button>
+            <button class="icon-button" id="font-increase" type="button" aria-label="Increase Arabic text size" title="Larger text">A<sup>+</sup></button>
+            <span class="topbar-divider"></span>
+            <button class="icon-button theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme" title="Toggle theme">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.7 8.7 0 1 0 20.2 15.4Z"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="content-grid">
+          <section class="reading-column" aria-live="polite">
+            <div class="reading-intro">
+              <div class="eyebrow"><span class="eyebrow-line"></span> THE HOLY QURAN</div>
+              <div class="surah-title-row">
+                <div>
+                  <h1 id="surah-title">Al-Fatihah</h1>
+                  <p class="surah-subtitle" id="surah-subtitle">The Opening <span>·</span> 7 verses</p>
+                </div>
+                <div class="surah-emblem" aria-hidden="true"><span id="surah-arabic-title">الفَاتِحَة</span><small>SURAH</small></div>
+              </div>
+              <div class="reading-meta">
+                <span><span class="meta-dot"></span> Arabic · IndoPak Nastaleeq</span>
+                <span class="meta-separator"></span>
+                <span id="reading-position">Verses 1–7</span>
+              </div>
+              <div class="reading-progress"><span id="progress-fill"></span></div>
+            </div>
+
+            <div class="bismillah" id="bismillah" lang="ar" dir="rtl">
+              <span class="bismillah-ornament" aria-hidden="true">۞</span>
+              <span id="bismillah-text"></span>
+              <span class="bismillah-ornament" aria-hidden="true">۞</span>
+            </div>
+
+            <div class="verse-list" id="verse-list" lang="ar" dir="rtl"></div>
+            <div class="pagination" id="pagination"></div>
+            <div class="reading-endnote" id="reading-endnote">
+              <span class="endnote-flower" aria-hidden="true">✳</span>
+              <span>You’ve reached the end of this surah</span>
+              <span class="endnote-flower" aria-hidden="true">✳</span>
+            </div>
+          </section>
+
+          <aside class="right-rail" aria-label="Reading tools">
+            <section class="rail-card welcome-card">
+              <div class="welcome-glow" aria-hidden="true"></div>
+              <div class="welcome-kicker"><span></span> A MOMENT OF REFLECTION</div>
+              <p class="welcome-arabic" id="welcome-arabic" lang="ar" dir="rtl"></p>
+              <p class="welcome-note">Take a quiet moment with the words of the Quran.</p>
+              <div class="welcome-rule"></div>
+              <div class="welcome-reference"><span id="welcome-reference">QURAN</span><strong>Read at your own pace</strong></div>
+            </section>
+
+            <section class="rail-section">
+              <div class="rail-heading">
+                <div><span class="rail-eyebrow">YOUR SPACE</span><h2>Saved verses</h2></div>
+                <span class="saved-count" id="saved-count">0</span>
+              </div>
+              <div class="saved-list" id="saved-list"></div>
+            </section>
+
+            <section class="rail-card tip-card">
+              <span class="tip-icon" aria-hidden="true">✧</span>
+              <div><strong>A little tip</strong><p>Use the search to find a surah or jump straight to a verse, like <b>2:255</b>.</p></div>
+            </section>
+          </aside>
+        </div>
+        <footer class="page-footer"><span>Noor</span><span>Made for a more mindful reading</span></footer>
+      </main>
+    </div>
+    <div class="mobile-backdrop" id="mobile-backdrop"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="load-error" id="load-error" hidden role="alert">
+      <div class="load-error-card"><span class="error-mark">!</span><h1>We couldn’t load the Quran text</h1><p id="load-error-message">Check that indopak-nastaleeq.json is beside this page, then refresh.</p></div>
+    </div>
+  </body>
+</html>
