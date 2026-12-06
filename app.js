@@ -337,6 +337,7 @@ function makeVerseRow(verse) {
   const saved = app.bookmarks.includes(key);
   return `
     <article class="verse-row${verse.ayah === app.currentAyah ? " selected" : ""}" id="verse-${verse.ayah}" data-verse="${key}" dir="rtl">
+      <div class="verse-margin" aria-label="Quranic symbols and Para divisions"></div>
       <div class="verse-actions">
         <button class="verse-action${saved ? " saved" : ""}" type="button" data-action="bookmark" data-key="${key}" aria-label="${saved ? "Remove saved verse" : "Save verse"} ${verse.ayah}" title="${saved ? "Remove saved verse" : "Save verse"}">${icon("bookmark")}</button>
         <button class="verse-action" type="button" data-action="copy" data-key="${key}" aria-label="Copy verse ${verse.ayah}" title="Copy verse">${icon("copy")}</button>
@@ -345,7 +346,6 @@ function makeVerseRow(verse) {
         <div class="verse-arabic">${escapeHtml(displayArabicText(verse.text))}</div>
         <span class="verse-number">${verse.ayah}</span>
       </div>
-      <div class="verse-margin" aria-label="Quranic symbols and Para divisions"></div>
     </article>
   `;
 }
