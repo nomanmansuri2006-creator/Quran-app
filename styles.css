@@ -128,9 +128,20 @@ kbd { border: 1px solid #e8ebe4; border-radius: 4px; padding: 2px 4px; color: #a
 .bismillah[hidden] { display: none; }
 .bismillah-ornament { color: #b6a16f; font-family: Georgia, serif; font-size: 12px; }
 .verse-list { display: flex; flex-direction: column; gap: 0; }
-.verse-row { position: relative; display: flex; align-items: flex-start; gap: 15px; padding: 20px 11px 20px 5px; border-bottom: 1px solid #e8ebe5; border-radius: 3px; transition: background .2s; }
+.verse-row { position: relative; display: flex; align-items: stretch; gap: 15px; padding: 20px 11px 20px 5px; border-bottom: 1px solid #e8ebe5; border-radius: 3px; transition: background .2s; }
 .verse-row.selected { background: #eef5ef; }
 .verse-content { flex: 1; min-width: 0; }
+.verse-margin { position: relative; flex: 0 0 116px; width: 116px; min-width: 0; border-right: 1px solid #eef1eb; padding-right: 10px; direction: rtl; }
+.verse-margin:empty { border-right-color: transparent; }
+.margin-line { position: absolute; left: 0; right: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px; }
+.margin-pill { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 7px; border: 1px solid #e3e8df; border-radius: 6px; background: #f5f7f3; color: #5b6a5f; font-family: "Noto Naskh Arabic", "AlQuran IndoPak", serif; font-size: 11.5px; font-weight: 600; line-height: 1.45; white-space: nowrap; }
+.margin-pill-sym { font-family: "AlQuran IndoPak", "Noto Naskh Arabic", serif; font-size: 12.5px; font-weight: 400; opacity: .88; }
+.margin-pill--para { background: #f8f2e4; border-color: #e6d8b5; color: #8c6626; font-weight: 700; }
+.margin-pill--sajdah { background: #e8f4ec; border-color: #c2decb; color: #22593f; font-weight: 700; }
+.margin-pill--ruku { background: #eef4ef; border-color: #d6e3d8; color: #46634e; }
+.margin-pill--lazim { background: #fbf0ec; border-color: #ecd3ca; color: #8c4b36; }
+.margin-pill--la { background: #f7f1ef; border-color: #e6d9d4; color: #7c564a; }
+.margin-pill--special { background: #edf5f1; border-color: #cfe3d8; color: #2b664d; }
 .verse-arabic { color: #263c30; font-family: "AlQuran IndoPak", "Noto Naskh Arabic", serif; font-size: var(--arabic-size); font-weight: 400; line-height: 2.05; text-align: right; overflow-wrap: anywhere; }
 .verse-actions { display: flex; align-items: center; justify-content: flex-start; flex: 0 0 27px; padding-top: 10px; }
 .verse-action { width: 28px; height: 28px; border: 0; border-radius: 6px; display: grid; place-items: center; background: transparent; color: #aab2a9; cursor: pointer; transition: color .18s, background .18s; }
@@ -222,6 +233,15 @@ kbd { border: 1px solid #e8ebe4; border-radius: 4px; padding: 2px 4px; color: #a
 .dark-theme .verse-action:hover, .dark-theme .icon-button:hover { background: #293a2e; }
 .dark-theme .pagination .load-more { color: #bfd2c1; }
 .dark-theme .search-result:hover { background: #29312b; }
+.dark-theme .verse-margin { border-right-color: #29332b; }
+.dark-theme .verse-margin:empty { border-right-color: transparent; }
+.dark-theme .margin-pill { background: #222a24; border-color: #323e35; color: #a9b9ac; }
+.dark-theme .margin-pill--para { background: #2d271a; border-color: #4a3f28; color: #e2c27d; }
+.dark-theme .margin-pill--sajdah { background: #213527; border-color: #34563d; color: #9ad1a6; }
+.dark-theme .margin-pill--ruku { background: #243027; border-color: #344538; color: #a7c2ac; }
+.dark-theme .margin-pill--lazim { background: #34241f; border-color: #4c342c; color: #e3a794; }
+.dark-theme .margin-pill--la { background: #2c2422; border-color: #413531; color: #cda699; }
+.dark-theme .margin-pill--special { background: #21322a; border-color: #324d40; color: #8fc9ae; }
 
 @media (max-width: 1180px) {
   .content-grid { grid-template-columns: minmax(0, 1fr) 235px; gap: 28px; padding-right: 30px; padding-left: 34px; }
@@ -264,6 +284,10 @@ kbd { border: 1px solid #e8ebe4; border-radius: 4px; padding: 2px 4px; color: #a
   .verse-arabic { font-size: calc(var(--arabic-size) - 2px); line-height: 2.1; }
   .verse-actions { flex-basis: 24px; }
   .verse-action { width: 25px; }
+  .verse-margin { flex: 0 0 84px; width: 84px; padding-right: 6px; }
+  .margin-line { right: 6px; gap: 3px; }
+  .margin-pill { padding: 1px 5px; font-size: 10px; gap: 3px; }
+  .margin-pill-sym { font-size: 10.5px; }
   .right-rail { grid-template-columns: 1fr; gap: 15px; }
   .welcome-card { min-height: auto; }
   .rail-section { margin-top: 3px; }

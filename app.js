@@ -48,12 +48,96 @@ function storageSet(key, value) {
 const app = {
   data: null,
   surahs: [],
+  paraMarks: {},
   currentSurah: 1,
   currentAyah: 1,
   pageSize: 24,
   bookmarks: JSON.parse(storageGet("noor-bookmarks", "[]")),
   searchTimer: null,
-  toastTimer: null
+  toastTimer: null,
+  marginFrame: null
+};
+
+const ARABIC_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+const toArabicDigits = (value) => String(value).replace(/\d/g, (digit) => ARABIC_DIGITS[Number(digit)]);
+
+const ANN = {
+  paraQuarter: { id: "para-1-4", symbol: "", label: "الرُّبْع", title: "Para 1/4 division", kind: "para", priority: 1 },
+  paraHalf: { id: "para-1-2", symbol: "", label: "النِّصْف", title: "Para 1/2 division", kind: "para", priority: 1 },
+  paraThreeQuarter: { id: "para-3-4", symbol: "", label: "الثُّلَاثَة", title: "Para 3/4 division", kind: "para", priority: 1 },
+  paraEnd: { id: "para-end", symbol: "", label: "تَمَّ الجُزْء", title: "End of Para", kind: "para", priority: 1 },
+  sajdah: { id: "sajdah", symbol: "", label: "السَّجْدَة", title: "Sajdah (Prostration)", kind: "sajdah", priority: 2 },
+  sajdahShafii: { id: "sajdah", symbol: "", label: "السَّجْدَة · الشافعي", title: "Sajdah (Imam al-Shafi'i)", kind: "sajdah", priority: 2 },
+  ruku: { id: "ruku", symbol: "ع", label: "رُكُوع", title: "Ruku (Section end)", kind: "ruku", priority: 3 },
+  waqfLazim: { id: "waqf-lazim", symbol: "مـ", label: "وَقْف لَازِم", title: "Waqf-e-Lazim (Compulsory stop)", kind: "lazim", priority: 4 },
+  waqfMuanaqah: { id: "waqf-muanaqah", symbol: "∴", label: "مُعَانَقَة", title: "Waqf-e-Mu'anaqah (Stop at one of the two marks)", kind: "special", priority: 5 },
+  saktah: { id: "saktah", symbol: "س", label: "سَكْتَة", title: "Saktah (Brief pause without breath)", kind: "special", priority: 6 },
+  waqfah: { id: "waqfah", symbol: "وقفة", label: "وَقْفَة", title: "Waqfah (Longer pause without breath)", kind: "special", priority: 7 },
+  qif: { id: "qif", symbol: "قف", label: "قِفْ", title: "Qif / Waqf (Stop)", kind: "special", priority: 8 },
+  waqfJaiz: { id: "waqf-jaiz", symbol: "ج", label: "وَقْف جَائِز", title: "Waqf-e-Jaiz (Permissible stop)", kind: "waqf", priority: 9 },
+  waqfMutlaq: { id: "waqf-mutlaq", symbol: "ط", label: "وَقْف مُطْلَق", title: "Waqf-e-Mutlaq (Good to stop)", kind: "waqf", priority: 10 },
+  waqfMujawwaz: { id: "waqf-mujawwaz", symbol: "ز", label: "وَقْف مُجَوَّز", title: "Waqf-e-Mujawwaz (Permitted to pause, better to continue)", kind: "waqf", priority: 11 },
+  waqfMurakhkhas: { id: "waqf-murakhkhas", symbol: "ص", label: "وَقْف مُرَخَّص", title: "Waqf-e-Murakhkhas (Licensed pause if needed)", kind: "waqf", priority: 12 },
+  waqfLa: { id: "waqf-la", symbol: "لا", label: "وَقْف لَا", title: "Waqf-e-La (Do not stop)", kind: "la", priority: 13 },
+  waslAwla: { id: "wasl-awla", symbol: "صلے", label: "وَصْل أَوْلَى", title: "Al-Wasl Awla (Preferable to continue)", kind: "waqf", priority: 14 },
+  waqfAwla: { id: "waqf-awla", symbol: "ق", label: "وَقْف أَوْلَى", title: "Al-Waqf Awla (Preferable to stop)", kind: "waqf", priority: 15 }
+};
+
+const CODEPOINT_ANNOTATIONS = {
+  0xF64C: [ANN.paraQuarter],
+  0xF64D: [ANN.paraHalf],
+  0xF64E: [ANN.paraThreeQuarter],
+  0xF64F: [ANN.paraThreeQuarter],
+  0xF650: [ANN.paraEnd],
+  0xF681: [ANN.sajdah],
+  0xF683: [ANN.sajdah, ANN.ruku],
+  0xF684: [ANN.sajdah],
+  0xF685: [ANN.sajdah],
+  0xF686: [ANN.sajdah],
+  0xF687: [ANN.sajdah],
+  0xF688: [ANN.sajdah, ANN.ruku],
+  0xF689: [ANN.sajdah, ANN.ruku],
+  0xF68A: [ANN.sajdah, ANN.ruku],
+  0xF68C: [ANN.sajdah, ANN.ruku],
+  0xF68D: [ANN.sajdah],
+  0xF68E: [ANN.sajdah, ANN.ruku],
+  0xF692: [ANN.sajdah, ANN.waqfMutlaq],
+  0xF693: [ANN.sajdahShafii, ANN.waqfJaiz],
+  0x06E0: [ANN.ruku],
+  0xF63C: [ANN.ruku, ANN.waqfJaiz],
+  0x06D8: [ANN.waqfLazim],
+  0xF651: [ANN.waqfLazim],
+  0xF652: [ANN.waqfLazim],
+  0xF662: [ANN.waqfLazim],
+  0xF663: [ANN.waqfLazim],
+  0x06DB: [ANN.waqfMuanaqah],
+  0x06DC: [ANN.saktah],
+  0xF633: [ANN.saktah],
+  0xF690: [ANN.saktah],
+  0x06E5: [ANN.waqfah],
+  0x06EB: [ANN.qif],
+  0xF631: [ANN.qif],
+  0xF63E: [ANN.qif],
+  0x06DA: [ANN.waqfJaiz],
+  0x0615: [ANN.waqfMutlaq],
+  0x0617: [ANN.waqfMujawwaz],
+  0x06EA: [ANN.waqfMurakhkhas],
+  0x06D9: [ANN.waqfLa],
+  0x06D6: [ANN.waslAwla],
+  0x06D7: [ANN.waqfAwla],
+  0xF632: [ANN.waqfLa, ANN.waqfMurakhkhas],
+  0xF68F: [ANN.waqfLa, ANN.waqfMurakhkhas],
+  0xF697: [ANN.waqfLa, ANN.waqfMurakhkhas],
+  0xF699: [ANN.waqfLa, ANN.waqfMurakhkhas],
+  0xF634: [ANN.waqfLa, ANN.waqfJaiz],
+  0xF638: [ANN.waqfLa, ANN.waqfJaiz],
+  0xF636: [ANN.waslAwla, ANN.waqfJaiz],
+  0xF639: [ANN.waslAwla, ANN.waqfJaiz],
+  0xF63A: [ANN.waslAwla, ANN.waqfJaiz],
+  0xF654: [ANN.waslAwla, ANN.waqfJaiz],
+  0xF691: [ANN.waslAwla, ANN.waqfJaiz],
+  0xF637: [ANN.waqfMujawwaz, ANN.waqfAwla],
+  0xF63D: [ANN.waslAwla, ANN.waqfAwla]
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -104,6 +188,150 @@ function makeSurahList(query = "") {
   `).join("");
 }
 
+function buildParaLookup(data) {
+  const ordered = Object.values(data).sort((left, right) => left.id - right.id);
+  const paraMarks = {};
+  let currentJuz = 1;
+  for (const verse of ordered) {
+    const text = verse.text || "";
+    const juzHere = currentJuz;
+    let hasParaEnd = false;
+    if (text.includes("\uF650")) {
+      hasParaEnd = true;
+      currentJuz += 1;
+    }
+    if (
+      text.includes("\uF64C")
+      || text.includes("\uF64D")
+      || text.includes("\uF64E")
+      || text.includes("\uF64F")
+      || hasParaEnd
+    ) {
+      paraMarks[verse.verse_key] = juzHere;
+    }
+  }
+  return paraMarks;
+}
+
+function extractVerseAnnotations(verse) {
+  const rendered = displayArabicText(verse.text);
+  const tailStart = rendered.lastIndexOf("\u06DF");
+  const juzNumber = app.paraMarks[verseKey(verse.surah, verse.ayah)];
+  const annotations = [];
+  for (let i = 0; i < rendered.length; i += 1) {
+    const specs = CODEPOINT_ANNOTATIONS[rendered.charCodeAt(i)];
+    if (!specs) continue;
+    const isEnd = tailStart !== -1 && i >= tailStart;
+    for (const spec of specs) {
+      let label = spec.label;
+      let title = spec.title;
+      if (spec.kind === "para" && juzNumber) {
+        if (spec.id === "para-end") {
+          label = `تَمَّ الجُزْء ${toArabicDigits(juzNumber)}`;
+          title = `End of Para ${juzNumber}`;
+        } else {
+          title = `Para ${juzNumber} · ${spec.title.replace("Para ", "")}`;
+        }
+      }
+      annotations.push({ ...spec, label, title, index: i, isEnd });
+    }
+  }
+  return annotations;
+}
+
+function measureAnnotationRect(textNode, ann) {
+  const len = textNode.length;
+  if (!len) return null;
+  const range = document.createRange();
+  if (ann.isEnd) {
+    range.setStart(textNode, Math.max(0, len - 1));
+    range.setEnd(textNode, len);
+  } else {
+    range.setStart(textNode, ann.index);
+    range.setEnd(textNode, Math.min(len, ann.index + 1));
+  }
+  let rects = Array.from(range.getClientRects()).filter((rect) => rect.height > 0);
+  if (!rects.length && !ann.isEnd) {
+    range.setStart(textNode, Math.max(0, ann.index - 1));
+    range.setEnd(textNode, Math.min(len, ann.index + 1));
+    rects = Array.from(range.getClientRects()).filter((rect) => rect.height > 0);
+  }
+  if (rects.length) return rects[rects.length - 1];
+  const fallback = range.getBoundingClientRect();
+  return fallback && fallback.height > 0 ? fallback : null;
+}
+
+function renderMarginPill(ann) {
+  const symbolHtml = ann.symbol ? `<span class="margin-pill-sym" aria-hidden="true">${escapeHtml(ann.symbol)}</span>` : "";
+  return `<span class="margin-pill margin-pill--${ann.kind}" title="${escapeHtml(ann.title)}">${symbolHtml}<span>${escapeHtml(ann.label)}</span></span>`;
+}
+
+function layoutVerseMargins() {
+  const rows = document.querySelectorAll("#verse-list .verse-row");
+  for (const row of rows) {
+    const key = row.dataset.verse;
+    const verse = app.data && app.data[key];
+    const marginEl = row.querySelector(".verse-margin");
+    const arabicEl = row.querySelector(".verse-arabic");
+    if (!verse || !marginEl || !arabicEl) continue;
+
+    marginEl.innerHTML = "";
+    marginEl.style.minHeight = "";
+    const annotations = extractVerseAnnotations(verse);
+    if (!annotations.length) continue;
+
+    const textNode = arabicEl.firstChild;
+    if (!textNode || textNode.nodeType !== Node.TEXT_NODE) continue;
+
+    const marginRect = marginEl.getBoundingClientRect();
+    const arabicRect = arabicEl.getBoundingClientRect();
+    const lineBuckets = [];
+
+    for (const ann of annotations) {
+      const rect = measureAnnotationRect(textNode, ann);
+      const lineTop = rect ? rect.top : arabicRect.top;
+      const lineHeight = rect ? rect.height : 32;
+      let bucket = lineBuckets.find((item) => Math.abs(item.lineTop - lineTop) <= 12);
+      if (!bucket) {
+        bucket = { lineTop, lineHeight, items: [] };
+        lineBuckets.push(bucket);
+      }
+      if (!bucket.items.some((existing) => existing.id === ann.id)) {
+        bucket.items.push(ann);
+      }
+    }
+
+    lineBuckets.sort((left, right) => left.lineTop - right.lineTop);
+    let nextMinTop = 0;
+
+    for (const bucket of lineBuckets) {
+      bucket.items.sort((left, right) => left.priority - right.priority);
+      const lineEl = document.createElement("div");
+      lineEl.className = "margin-line";
+      lineEl.innerHTML = bucket.items.map(renderMarginPill).join("");
+      marginEl.appendChild(lineEl);
+
+      const pillHeight = lineEl.offsetHeight;
+      const desiredTop = Math.max(0, (bucket.lineTop - marginRect.top) + Math.max(0, (bucket.lineHeight - pillHeight) / 2));
+      const top = Math.max(desiredTop, nextMinTop);
+      lineEl.style.top = `${top}px`;
+      nextMinTop = top + pillHeight + 4;
+    }
+
+    if (nextMinTop > 0) {
+      marginEl.style.minHeight = `${Math.max(0, nextMinTop - 4)}px`;
+    }
+  }
+}
+
+function scheduleMarginLayout() {
+  if (app.marginFrame) cancelAnimationFrame(app.marginFrame);
+  app.marginFrame = requestAnimationFrame(() => {
+    app.marginFrame = null;
+    layoutVerseMargins();
+  });
+}
+
 function makeVerseRow(verse) {
   const key = verseKey(verse.surah, verse.ayah);
   const saved = app.bookmarks.includes(key);
@@ -117,6 +345,7 @@ function makeVerseRow(verse) {
         <div class="verse-arabic">${escapeHtml(displayArabicText(verse.text))}</div>
         <span class="verse-number">${verse.ayah}</span>
       </div>
+      <div class="verse-margin" aria-label="Quranic symbols and Para divisions"></div>
     </article>
   `;
 }
@@ -141,6 +370,7 @@ function renderVerses() {
   $("#reading-position").textContent = `Verses ${start}–${end} of ${surah.verses.length}`;
   $("#progress-fill").style.width = `${Math.min(100, Math.round((end / surah.verses.length) * 100))}%`;
   $("#bismillah").hidden = first !== 0 || app.currentSurah === 1 || app.currentSurah === 9;
+  scheduleMarginLayout();
 }
 
 function renderSavedVerses() {
@@ -360,10 +590,12 @@ function setupEvents() {
 function adjustFont(amount) {
   const current = Number.parseInt(getComputedStyle(document.documentElement).getPropertyValue("--arabic-size"), 10);
   document.documentElement.style.setProperty("--arabic-size", `${Math.min(44, Math.max(22, current + amount))}px`);
+  scheduleMarginLayout();
 }
 
 function startApp(data) {
   app.data = data;
+  app.paraMarks = buildParaLookup(data);
   $("#bismillah-text").textContent = displayArabicText(data["1:1"].text);
   $("#welcome-arabic").textContent = displayArabicText(data["13:28"].text);
   $("#welcome-reference").textContent = "QURAN 13:28";
@@ -388,6 +620,14 @@ function startApp(data) {
   }
   $("#surah-count").textContent = "114";
   setupEvents();
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(() => scheduleMarginLayout()).observe($("#verse-list"));
+  } else {
+    window.addEventListener("resize", scheduleMarginLayout);
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => scheduleMarginLayout());
+  }
   renderSurah();
 }
 
