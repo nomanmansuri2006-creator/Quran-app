@@ -51,6 +51,8 @@ const app = {
   paraMarks: {},
   currentSurah: 1,
   currentAyah: 1,
+  selectedVerse: null,
+  popupAnchorX: null,
   pageSize: 24,
   bookmarks: JSON.parse(storageGet("noor-bookmarks", "[]")),
   searchTimer: null,
@@ -147,14 +149,6 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => (
 const displayArabicText = (value) => String(value).replace(/[ \t]+/g, " ").trim();
 const surahName = (number) => SURAH_NAMES[number - 1] || `Surah ${number}`;
 const verseKey = (surah, ayah) => `${surah}:${ayah}`;
-
-function icon(name) {
-  const paths = {
-    bookmark: '<path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-4-6 4V4.8Z"/>',
-    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>'
-  };
-  return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[name]}</svg>`;
-}
 
 function showToast(message) {
   const toast = $("#toast");
@@ -334,14 +328,10 @@ function scheduleMarginLayout() {
 
 function makeVerseRow(verse) {
   const key = verseKey(verse.surah, verse.ayah);
-  const saved = app.bookmarks.includes(key);
+  const selected = app.selectedVerse === key;
   return `
-    <article class="verse-row${verse.ayah === app.currentAyah ? " selected" : ""}" id="verse-${verse.ayah}" data-verse="${key}" dir="rtl">
+    <article class="verse-row${selected ? " selected" : ""}" id="verse-${verse.ayah}" data-verse="${key}" dir="rtl" tabindex="0" aria-selected="${selected ? "true" : "false"}">
       <div class="verse-margin" aria-label="Quranic symbols and Para divisions"></div>
-      <div class="verse-actions">
-        <button class="verse-action${saved ? " saved" : ""}" type="button" data-action="bookmark" data-key="${key}" aria-label="${saved ? "Remove saved verse" : "Save verse"} ${verse.ayah}" title="${saved ? "Remove saved verse" : "Save verse"}">${icon("bookmark")}</button>
-        <button class="verse-action" type="button" data-action="copy" data-key="${key}" aria-label="Copy verse ${verse.ayah}" title="Copy verse">${icon("copy")}</button>
-      </div>
       <div class="verse-content">
         <div class="verse-arabic">${escapeHtml(displayArabicText(verse.text))}</div>
         <span class="verse-number">${verse.ayah}</span>
@@ -408,6 +398,7 @@ function renderSurah() {
 function goToVerse(surahNumber, ayahNumber) {
   const surah = app.surahs[surahNumber - 1];
   if (!surah || !surah.verses[ayahNumber - 1]) return;
+  clearVerseSelection();
   app.currentSurah = surahNumber;
   app.currentAyah = ayahNumber;
   persistReadingPosition();
@@ -484,10 +475,131 @@ function toggleBookmark(key) {
     showToast("Removed from saved verses");
   } else {
     app.bookmarks.unshift(key);
-    showToast("Verse saved for later");
+    showToast("Ayah bookmarked successfully");
   }
   storageSet("noor-bookmarks", JSON.stringify(app.bookmarks));
   renderSurah();
+}
+
+function copyVerseText(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    return navigator.clipboard.writeText(text).then(
+      () => true,
+      () => fallbackCopyText(text)
+    );
+  }
+  return Promise.resolve(fallbackCopyText(text));
+}
+
+function fallbackCopyText(text) {
+  try {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function updatePopupBookmarkState(key) {
+  const button = $("#popup-bookmark");
+  const label = $("#popup-bookmark-label");
+  if (!button || !label) return;
+  const saved = app.bookmarks.includes(key);
+  button.classList.toggle("saved", saved);
+  label.textContent = saved ? "Remove Bookmark" : "Save";
+  button.setAttribute("aria-label", saved ? "Remove Bookmark" : "Save verse");
+}
+
+function positionAyahPopup() {
+  const popup = $("#ayah-popup");
+  if (!popup || !app.selectedVerse) return;
+  const row = document.querySelector(`#verse-list .verse-row[data-verse="${app.selectedVerse}"]`);
+  if (!row) {
+    clearVerseSelection();
+    return;
+  }
+  const contentEl = row.querySelector(".verse-content") || row;
+  const arabicEl = row.querySelector(".verse-arabic") || contentEl;
+  const topbar = $(".topbar");
+  const rowRect = row.getBoundingClientRect();
+  const contentRect = contentEl.getBoundingClientRect();
+  const arabicRect = arabicEl.getBoundingClientRect();
+  const minTop = (topbar ? topbar.getBoundingClientRect().bottom : 0) + 8;
+  const popupW = popup.offsetWidth || 180;
+  const popupH = popup.offsetHeight || 42;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const maxTop = Math.max(minTop, vh - popupH - 12);
+
+  if (rowRect.bottom < minTop || rowRect.top > vh) {
+    popup.classList.remove("visible");
+    popup.setAttribute("aria-hidden", "true");
+    return;
+  }
+  popup.classList.add("visible");
+  popup.setAttribute("aria-hidden", "false");
+
+  const centerX = app.popupAnchorX !== null
+    ? Math.min(contentRect.right - popupW / 2, Math.max(contentRect.left + popupW / 2, app.popupAnchorX))
+    : (contentRect.left + contentRect.right) / 2;
+  const left = Math.min(vw - popupW - 12, Math.max(12, centerX - popupW / 2));
+
+  const aboveTop = Math.min(rowRect.top - popupH - 6, arabicRect.top - popupH - 8);
+  const belowTop = Math.max(rowRect.bottom + 6, arabicRect.bottom + 8);
+  let top;
+  if (aboveTop >= minTop && aboveTop <= maxTop) {
+    top = aboveTop;
+  } else if (belowTop <= maxTop && belowTop >= minTop) {
+    top = belowTop;
+  } else {
+    top = Math.min(maxTop, Math.max(minTop, rowRect.bottom - popupH - 8));
+  }
+
+  popup.style.left = `${Math.round(left)}px`;
+  popup.style.top = `${Math.round(top)}px`;
+}
+
+function clearVerseSelection() {
+  app.selectedVerse = null;
+  app.popupAnchorX = null;
+  for (const selectedRow of document.querySelectorAll("#verse-list .verse-row.selected")) {
+    selectedRow.classList.remove("selected");
+    selectedRow.setAttribute("aria-selected", "false");
+  }
+  const popup = $("#ayah-popup");
+  if (popup) {
+    popup.classList.remove("visible");
+    popup.setAttribute("aria-hidden", "true");
+  }
+}
+
+function selectVerse(key, rowEl, clientX = null) {
+  if (!key || !rowEl || !app.data[key]) return;
+  const popup = $("#ayah-popup");
+  if (app.selectedVerse === key && popup && popup.classList.contains("visible")) {
+    clearVerseSelection();
+    return;
+  }
+  clearVerseSelection();
+  app.selectedVerse = key;
+  app.popupAnchorX = typeof clientX === "number" && clientX > 0 ? clientX : null;
+  rowEl.classList.add("selected");
+  rowEl.setAttribute("aria-selected", "true");
+  updatePopupBookmarkState(key);
+  if (popup) {
+    positionAyahPopup();
+    popup.classList.add("visible");
+    popup.setAttribute("aria-hidden", "false");
+    positionAyahPopup();
+  }
 }
 
 function openKey(key) {
@@ -525,18 +637,38 @@ function setupEvents() {
   });
   document.addEventListener("click", (event) => {
     if (!event.target.closest(".global-search-wrap")) $("#search-results").hidden = true;
+    if (app.selectedVerse && !event.target.closest("#verse-list .verse-row") && !event.target.closest("#ayah-popup")) {
+      clearVerseSelection();
+    }
   });
   $("#verse-list").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-action]");
-    if (!button) return;
-    const verse = app.data[button.dataset.key];
-    if (button.dataset.action === "bookmark") {
-      toggleBookmark(button.dataset.key);
-    } else if (button.dataset.action === "copy") {
-      navigator.clipboard.writeText(displayArabicText(verse.text)).then(
-        () => showToast("Arabic verse copied"),
-        () => showToast("Copy is not available in this browser")
-      );
+    const row = event.target.closest(".verse-row");
+    if (!row) return;
+    selectVerse(row.dataset.verse, row, event.clientX);
+  });
+  $("#verse-list").addEventListener("keydown", (event) => {
+    if ((event.key === "Enter" || event.key === " ") && event.target.matches(".verse-row")) {
+      event.preventDefault();
+      selectVerse(event.target.dataset.verse, event.target);
+    }
+  });
+  $("#ayah-popup").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-popup-action]");
+    if (!button || !app.selectedVerse) return;
+    const key = app.selectedVerse;
+    const verse = app.data[key];
+    if (!verse) {
+      clearVerseSelection();
+      return;
+    }
+    const action = button.dataset.popupAction;
+    clearVerseSelection();
+    if (action === "bookmark") {
+      toggleBookmark(key);
+    } else if (action === "copy") {
+      copyVerseText(verse.text).then((copied) => {
+        showToast(copied ? "Ayah copied successfully" : "Copy is not available in this browser");
+      });
     }
   });
   $("#saved-list").addEventListener("click", (event) => {
@@ -576,6 +708,9 @@ function setupEvents() {
   });
   $("#mobile-backdrop").addEventListener("click", closeMobileMenu);
   document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && app.selectedVerse) {
+      clearVerseSelection();
+    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
       event.preventDefault();
       $("#global-search").focus();
@@ -584,6 +719,12 @@ function setupEvents() {
       event.preventDefault();
       $("#surah-filter").focus();
     }
+  });
+  window.addEventListener("scroll", () => {
+    if (app.selectedVerse) positionAyahPopup();
+  }, { passive: true });
+  window.addEventListener("resize", () => {
+    if (app.selectedVerse) positionAyahPopup();
   });
 }
 

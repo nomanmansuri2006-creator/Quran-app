@@ -132,6 +132,17 @@
       </main>
     </div>
     <div class="mobile-backdrop" id="mobile-backdrop"></div>
+    <div class="ayah-popup" id="ayah-popup" role="dialog" aria-label="Verse actions" aria-hidden="true">
+      <button class="ayah-popup-btn" id="popup-copy" type="button" data-popup-action="copy">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+        <span>Copy</span>
+      </button>
+      <span class="ayah-popup-divider" aria-hidden="true"></span>
+      <button class="ayah-popup-btn" id="popup-bookmark" type="button" data-popup-action="bookmark">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-4-6 4V4.8Z"/></svg>
+        <span id="popup-bookmark-label">Save</span>
+      </button>
+    </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <div class="load-error" id="load-error" hidden role="alert">
       <div class="load-error-card"><span class="error-mark">!</span><h1>We couldn’t load the Quran text</h1><p id="load-error-message">Check that indopak-nastaleeq.json is beside this page, then refresh.</p></div>
