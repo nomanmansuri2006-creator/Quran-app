@@ -146,7 +146,10 @@ const $ = (selector) => document.querySelector(selector);
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[character]);
-const displayArabicText = (value) => String(value).replace(/[ \t]+/g, " ").trim();
+const displayArabicText = (value) => String(value)
+  .replace(/[\uF64C-\uF64F]/g, "")
+  .replace(/[ \t]+/g, " ")
+  .trim();
 const surahName = (number) => SURAH_NAMES[number - 1] || `Surah ${number}`;
 const verseKey = (surah, ayah) => `${surah}:${ayah}`;
 
@@ -208,27 +211,32 @@ function buildParaLookup(data) {
 }
 
 function extractVerseAnnotations(verse) {
-  const rendered = displayArabicText(verse.text);
-  const tailStart = rendered.lastIndexOf("\u06DF");
+  const source = String(verse.text).replace(/[ \t]+/g, " ").trim();
+  const tailStart = source.lastIndexOf("\u06DF");
   const juzNumber = app.paraMarks[verseKey(verse.surah, verse.ayah)];
   const annotations = [];
-  for (let i = 0; i < rendered.length; i += 1) {
-    const specs = CODEPOINT_ANNOTATIONS[rendered.charCodeAt(i)];
-    if (!specs) continue;
-    const isEnd = tailStart !== -1 && i >= tailStart;
-    for (const spec of specs) {
-      let label = spec.label;
-      let title = spec.title;
-      if (spec.kind === "para" && juzNumber) {
-        if (spec.id === "para-end") {
-          label = `تَمَّ الجُزْء ${toArabicDigits(juzNumber)}`;
-          title = `End of Para ${juzNumber}`;
-        } else {
-          title = `Para ${juzNumber} · ${spec.title.replace("Para ", "")}`;
+  let renderedIndex = 0;
+  for (let i = 0; i < source.length; i += 1) {
+    const code = source.charCodeAt(i);
+    const isHiddenParaSymbol = code >= 0xF64C && code <= 0xF64F;
+    const specs = CODEPOINT_ANNOTATIONS[code];
+    if (specs) {
+      const isEnd = tailStart !== -1 && i >= tailStart;
+      for (const spec of specs) {
+        let label = spec.label;
+        let title = spec.title;
+        if (spec.kind === "para" && juzNumber) {
+          if (spec.id === "para-end") {
+            label = `تَمَّ الجُزْء ${toArabicDigits(juzNumber)}`;
+            title = `End of Para ${juzNumber}`;
+          } else {
+            title = `Para ${juzNumber} · ${spec.title.replace("Para ", "")}`;
+          }
         }
+        annotations.push({ ...spec, label, title, index: renderedIndex, isEnd });
       }
-      annotations.push({ ...spec, label, title, index: i, isEnd });
     }
+    if (!isHiddenParaSymbol) renderedIndex += 1;
   }
   return annotations;
 }
@@ -237,17 +245,18 @@ function measureAnnotationRect(textNode, ann) {
   const len = textNode.length;
   if (!len) return null;
   const range = document.createRange();
+  const safeIndex = Math.min(len - 1, Math.max(0, ann.index));
   if (ann.isEnd) {
     range.setStart(textNode, Math.max(0, len - 1));
     range.setEnd(textNode, len);
   } else {
-    range.setStart(textNode, ann.index);
-    range.setEnd(textNode, Math.min(len, ann.index + 1));
+    range.setStart(textNode, safeIndex);
+    range.setEnd(textNode, Math.min(len, safeIndex + 1));
   }
   let rects = Array.from(range.getClientRects()).filter((rect) => rect.height > 0);
   if (!rects.length && !ann.isEnd) {
-    range.setStart(textNode, Math.max(0, ann.index - 1));
-    range.setEnd(textNode, Math.min(len, ann.index + 1));
+    range.setStart(textNode, Math.max(0, safeIndex - 1));
+    range.setEnd(textNode, Math.min(len, safeIndex + 1));
     rects = Array.from(range.getClientRects()).filter((rect) => rect.height > 0);
   }
   if (rects.length) return rects[rects.length - 1];
