@@ -74,7 +74,6 @@ const ANN = {
   ruku: { id: "ruku", symbol: "ع", label: "رُكُوع", title: "Ruku (Section end)", kind: "ruku", priority: 3 },
   waqfLazim: { id: "waqf-lazim", symbol: "مـ", label: "وَقْف لَازِم", title: "Waqf-e-Lazim (Compulsory stop)", kind: "lazim", priority: 4 },
   waqfMuanaqah: { id: "waqf-muanaqah", symbol: "∴", label: "مُعَانَقَة", title: "Waqf-e-Mu'anaqah (Stop at one of the two marks)", kind: "special", priority: 5 },
-  saktah: { id: "saktah", symbol: "س", label: "سَكْتَة", title: "Saktah (Brief pause without breath)", kind: "special", priority: 6 },
   waqfah: { id: "waqfah", symbol: "وقفة", label: "وَقْفَة", title: "Waqfah (Longer pause without breath)", kind: "special", priority: 7 },
   qif: { id: "qif", symbol: "قف", label: "قِفْ", title: "Qif / Waqf (Stop)", kind: "special", priority: 8 },
   waqfJaiz: { id: "waqf-jaiz", symbol: "ج", label: "وَقْف جَائِز", title: "Waqf-e-Jaiz (Permissible stop)", kind: "waqf", priority: 9 },
@@ -83,7 +82,7 @@ const ANN = {
   waqfMurakhkhas: { id: "waqf-murakhkhas", symbol: "ص", label: "وَقْف مُرَخَّص", title: "Waqf-e-Murakhkhas (Licensed pause if needed)", kind: "waqf", priority: 12 },
   waqfLa: { id: "waqf-la", symbol: "لا", label: "وَقْف لَا", title: "Waqf-e-La (Do not stop)", kind: "la", priority: 13 },
   waslAwla: { id: "wasl-awla", symbol: "صلے", label: "وَصْل أَوْلَى", title: "Al-Wasl Awla (Preferable to continue)", kind: "waqf", priority: 14 },
-  waqfAwla: { id: "waqf-awla", symbol: "ق", label: "وَقْف أَوْلَى", title: "Al-Waqf Awla (Preferable to stop)", kind: "waqf", priority: 15 }
+  waqfAwla: { id: "waqf-awla", symbol: "ق", label: "قيل عليه الوقف", title: "Al-Waqf Awla (Qila alayhi al-waqf)", kind: "waqf", priority: 15 }
 };
 
 const CODEPOINT_ANNOTATIONS = {
@@ -114,9 +113,6 @@ const CODEPOINT_ANNOTATIONS = {
   0xF662: [ANN.waqfLazim],
   0xF663: [ANN.waqfLazim],
   0x06DB: [ANN.waqfMuanaqah],
-  0x06DC: [ANN.saktah],
-  0xF633: [ANN.saktah],
-  0xF690: [ANN.saktah],
   0x06E5: [ANN.waqfah],
   0x06EB: [ANN.qif],
   0xF631: [ANN.qif],
