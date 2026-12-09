@@ -139,6 +139,9 @@ kbd { border: 1px solid #e8ebe4; border-radius: 4px; padding: 2px 4px; color: #a
 .margin-pill-sym { font-family: "AlQuran IndoPak", "Noto Naskh Arabic", serif; font-size: 12.5px; font-weight: 400; opacity: .88; }
 .margin-pill--para { background: #f8f2e4; border-color: #e6d8b5; color: #8c6626; font-weight: 700; }
 .margin-pill--sajdah { background: #e8f4ec; border-color: #c2decb; color: #22593f; font-weight: 700; }
+.margin-note-btn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 1px solid #c2decb; border-radius: 50%; background: #eef7f1; color: #22593f; font-family: "DM Sans", sans-serif; font-size: 11px; font-weight: 700; line-height: 1; cursor: pointer; transition: background .15s ease, border-color .15s ease, transform .15s ease; }
+.margin-note-btn:hover, .margin-note-btn.active { background: #dceee2; border-color: #9ec9ac; }
+.margin-note-btn:active { transform: scale(.94); }
 .margin-pill--ruku { background: #eef4ef; border-color: #d6e3d8; color: #46634e; }
 .margin-pill--lazim { background: #fbf0ec; border-color: #ecd3ca; color: #8c4b36; }
 .margin-pill--la { background: #f7f1ef; border-color: #e6d9d4; color: #7c564a; }
@@ -155,6 +158,9 @@ kbd { border: 1px solid #e8ebe4; border-radius: 4px; padding: 2px 4px; color: #a
 .ayah-popup-btn.saved svg { fill: currentColor; }
 .ayah-popup-btn.saved:hover { background: #faf4e8; color: #8c6626; }
 .ayah-popup-divider { width: 1px; height: 18px; background: var(--line); }
+.note-popup { position: fixed; left: 0; top: 0; z-index: 46; width: min(300px, calc(100vw - 24px)); padding: 11px 13px; border: 1px solid #d8e3da; border-radius: 12px; background: rgba(255,255,255,.98); color: #2e3f34; box-shadow: 0 14px 34px rgba(24, 39, 30, .14), 0 2px 8px rgba(24, 39, 30, .06); backdrop-filter: blur(12px); direction: ltr; text-align: left; opacity: 0; visibility: hidden; pointer-events: none; transform: translate3d(0, 6px, 0) scale(.96); transition: opacity .16s ease, transform .18s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .18s; }
+.note-popup.visible { opacity: 1; visibility: visible; pointer-events: auto; transform: translate3d(0, 0, 0) scale(1); transition: opacity .16s ease, transform .18s cubic-bezier(.22, 1, .36, 1), visibility 0s linear 0s; }
+.note-popup p { margin: 0; font-size: 12px; line-height: 1.55; }
 .verse-number::before, .verse-number::after { content: ""; height: 1px; width: 14px; background: #e1e6de; }
 .pagination { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 24px 0; }
 .load-more { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #dfe7df; border-radius: 7px; background: #fff; padding: 10px 15px; color: #55725c; font-size: 10px; font-weight: 600; cursor: pointer; transition: border-color .2s, background .2s; }
@@ -251,6 +257,9 @@ kbd { border: 1px solid #e8ebe4; border-radius: 4px; padding: 2px 4px; color: #a
 .dark-theme .margin-pill { background: #222a24; border-color: #323e35; color: #a9b9ac; }
 .dark-theme .margin-pill--para { background: #2d271a; border-color: #4a3f28; color: #e2c27d; }
 .dark-theme .margin-pill--sajdah { background: #213527; border-color: #34563d; color: #9ad1a6; }
+.dark-theme .margin-note-btn { background: #213527; border-color: #34563d; color: #9ad1a6; }
+.dark-theme .margin-note-btn:hover, .dark-theme .margin-note-btn.active { background: #2b4532; border-color: #4a7857; }
+.dark-theme .note-popup { background: rgba(32, 40, 34, .98); border-color: #36443a; color: #dce6de; box-shadow: 0 14px 36px rgba(0, 0, 0, .4); }
 .dark-theme .margin-pill--ruku { background: #243027; border-color: #344538; color: #a7c2ac; }
 .dark-theme .margin-pill--lazim { background: #34241f; border-color: #4c342c; color: #e3a794; }
 .dark-theme .margin-pill--la { background: #2c2422; border-color: #413531; color: #cda699; }
@@ -300,6 +309,7 @@ kbd { border: 1px solid #e8ebe4; border-radius: 4px; padding: 2px 4px; color: #a
   .ayah-popup-btn { height: 34px; padding: 0 10px; font-size: 11px; }
   .margin-pill { padding: 1px 5px; font-size: 10px; gap: 3px; }
   .margin-pill-sym { font-size: 10.5px; }
+  .margin-note-btn { width: 21px; height: 21px; font-size: 11px; }
   .right-rail { grid-template-columns: 1fr; gap: 15px; }
   .welcome-card { min-height: auto; }
   .rail-section { margin-top: 3px; }

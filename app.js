@@ -52,6 +52,7 @@ const app = {
   currentSurah: 1,
   currentAyah: 1,
   selectedVerse: null,
+  activeNoteKey: null,
   popupAnchorX: null,
   pageSize: 24,
   bookmarks: JSON.parse(storageGet("noor-bookmarks", "[]")),
@@ -210,10 +211,15 @@ function buildParaLookup(data) {
   return paraMarks;
 }
 
+const SCHOLARLY_SAJDAH_NOTES = {
+  "38:24": "Note: In Surah Sad (38:24), according to the scholarly guidance followed here, it is advised to perform Sajdah Tilawah after completing Ayah 38:25."
+};
+
 function extractVerseAnnotations(verse) {
   const source = String(verse.text).replace(/[ \t]+/g, " ").trim();
   const tailStart = source.lastIndexOf("\u06DF");
-  const juzNumber = app.paraMarks[verseKey(verse.surah, verse.ayah)];
+  const key = verseKey(verse.surah, verse.ayah);
+  const juzNumber = app.paraMarks[key];
   const annotations = [];
   let renderedIndex = 0;
   for (let i = 0; i < source.length; i += 1) {
@@ -233,7 +239,8 @@ function extractVerseAnnotations(verse) {
             title = `Para ${juzNumber} · ${spec.title.replace("Para ", "")}`;
           }
         }
-        annotations.push({ ...spec, label, title, index: renderedIndex, isEnd });
+        const note = spec.id === "sajdah" ? (SCHOLARLY_SAJDAH_NOTES[key] || "") : "";
+        annotations.push({ ...spec, label, title, note, index: renderedIndex, isEnd });
       }
     }
     if (!isHiddenParaSymbol) renderedIndex += 1;
@@ -266,7 +273,9 @@ function measureAnnotationRect(textNode, ann) {
 
 function renderMarginPill(ann) {
   const symbolHtml = ann.symbol ? `<span class="margin-pill-sym" aria-hidden="true">${escapeHtml(ann.symbol)}</span>` : "";
-  return `<span class="margin-pill margin-pill--${ann.kind}" title="${escapeHtml(ann.title)}">${symbolHtml}<span>${escapeHtml(ann.label)}</span></span>`;
+  const pillHtml = `<span class="margin-pill margin-pill--${ann.kind}" title="${escapeHtml(ann.title)}">${symbolHtml}<span>${escapeHtml(ann.label)}</span></span>`;
+  if (!ann.note) return pillHtml;
+  return `${pillHtml}<button class="margin-note-btn" type="button" data-note="${escapeHtml(ann.note)}" aria-label="Scholarly note for Sajdah in Surah Sad 38:24" aria-expanded="false" title="Scholarly note">ⓘ</button>`;
 }
 
 function layoutVerseMargins() {
@@ -323,6 +332,13 @@ function layoutVerseMargins() {
 
     if (nextMinTop > 0) {
       marginEl.style.minHeight = `${Math.max(0, nextMinTop - 4)}px`;
+    }
+    if (app.activeNoteKey === key) {
+      const noteBtn = marginEl.querySelector(".margin-note-btn");
+      if (noteBtn) {
+        noteBtn.classList.add("active");
+        noteBtn.setAttribute("aria-expanded", "true");
+      }
     }
   }
 }
@@ -408,6 +424,7 @@ function goToVerse(surahNumber, ayahNumber) {
   const surah = app.surahs[surahNumber - 1];
   if (!surah || !surah.verses[ayahNumber - 1]) return;
   clearVerseSelection();
+  closeNotePopup();
   app.currentSurah = surahNumber;
   app.currentAyah = ayahNumber;
   persistReadingPosition();
@@ -611,6 +628,72 @@ function selectVerse(key, rowEl, clientX = null) {
   }
 }
 
+function closeNotePopup() {
+  app.activeNoteKey = null;
+  const popup = $("#note-popup");
+  if (popup) {
+    popup.classList.remove("visible");
+    popup.setAttribute("aria-hidden", "true");
+  }
+  for (const btn of document.querySelectorAll(".margin-note-btn.active")) {
+    btn.classList.remove("active");
+    btn.setAttribute("aria-expanded", "false");
+  }
+}
+
+function positionNotePopup(anchorBtn, hideIfOutOfView = false) {
+  const popup = $("#note-popup");
+  if (!popup || !anchorBtn || !anchorBtn.isConnected) {
+    closeNotePopup();
+    return;
+  }
+  const btnRect = anchorBtn.getBoundingClientRect();
+  const topbar = $(".topbar");
+  const minTop = (topbar ? topbar.getBoundingClientRect().bottom : 0) + 8;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  if (hideIfOutOfView && (btnRect.bottom < minTop || btnRect.top > vh)) {
+    closeNotePopup();
+    return;
+  }
+  const popupW = popup.offsetWidth || 280;
+  const popupH = popup.offsetHeight || 90;
+  const maxTop = Math.max(minTop, vh - popupH - 12);
+  let left = btnRect.left - popupW - 10;
+  if (left < 12) {
+    left = Math.min(vw - popupW - 12, Math.max(12, btnRect.right - popupW));
+  }
+  let top = btnRect.top + (btnRect.height - popupH) / 2;
+  if (left + popupW > btnRect.left - 4 && left < btnRect.right + 4) {
+    const below = btnRect.bottom + 8;
+    const above = btnRect.top - popupH - 8;
+    top = below <= maxTop ? below : Math.max(minTop, above);
+  }
+  top = Math.min(maxTop, Math.max(minTop, top));
+  popup.style.left = `${Math.round(left)}px`;
+  popup.style.top = `${Math.round(top)}px`;
+}
+
+function toggleNotePopup(button) {
+  const popup = $("#note-popup");
+  const textEl = $("#note-popup-text");
+  if (!popup || !textEl || !button) return;
+  const row = button.closest(".verse-row");
+  const key = row ? row.dataset.verse : null;
+  const alreadyOpen = (app.activeNoteKey && app.activeNoteKey === key) || (button.classList.contains("active") && popup.classList.contains("visible"));
+  closeNotePopup();
+  if (alreadyOpen) return;
+  clearVerseSelection();
+  app.activeNoteKey = key;
+  textEl.textContent = button.dataset.note || "";
+  button.classList.add("active");
+  button.setAttribute("aria-expanded", "true");
+  positionNotePopup(button);
+  popup.classList.add("visible");
+  popup.setAttribute("aria-hidden", "false");
+  positionNotePopup(button);
+}
+
 function openKey(key) {
   const parts = key.split(":").map(Number);
   goToVerse(parts[0], parts[1]);
@@ -649,8 +732,17 @@ function setupEvents() {
     if (app.selectedVerse && !event.target.closest("#verse-list .verse-row") && !event.target.closest("#ayah-popup")) {
       clearVerseSelection();
     }
+    if (!event.target.closest("#note-popup") && !event.target.closest(".margin-note-btn")) {
+      closeNotePopup();
+    }
   });
   $("#verse-list").addEventListener("click", (event) => {
+    const noteBtn = event.target.closest(".margin-note-btn");
+    if (noteBtn) {
+      event.stopPropagation();
+      toggleNotePopup(noteBtn);
+      return;
+    }
     const row = event.target.closest(".verse-row");
     if (!row) return;
     selectVerse(row.dataset.verse, row, event.clientX);
@@ -717,8 +809,9 @@ function setupEvents() {
   });
   $("#mobile-backdrop").addEventListener("click", closeMobileMenu);
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && app.selectedVerse) {
-      clearVerseSelection();
+    if (event.key === "Escape") {
+      if (app.selectedVerse) clearVerseSelection();
+      closeNotePopup();
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
       event.preventDefault();
@@ -731,9 +824,13 @@ function setupEvents() {
   });
   window.addEventListener("scroll", () => {
     if (app.selectedVerse) positionAyahPopup();
+    const activeNoteBtn = $(".margin-note-btn.active");
+    if (activeNoteBtn) positionNotePopup(activeNoteBtn, true);
   }, { passive: true });
   window.addEventListener("resize", () => {
     if (app.selectedVerse) positionAyahPopup();
+    const activeNoteBtn = $(".margin-note-btn.active");
+    if (activeNoteBtn) positionNotePopup(activeNoteBtn);
   });
 }
 
